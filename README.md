@@ -22,6 +22,8 @@ analysis/    single-cell and spatial analysis code, numbered in run order
 models/      GINsim network files and the Boolean simulation results
 curation/    prior-knowledge-network interaction tables
 panels/      gene panels used for module scoring
+
+Threshold_sensitivity_outputs/   results of the threshold-sensitivity grid
 ```
 
 ## Input data
@@ -77,9 +79,13 @@ below is not optional.
 | 21 | `de_figures.R` | 4.1.10, 4.1.11 |
 | 22 | `spatial_pressure_subtypes.R` | 4.1.12 |
 | 23 | `GSE232240_therapy_analysis.ipynb` | 4.1.8 |
+| 24 | `threshold_sensitivity.R` | 4.1.11 |
+| 25 | `boolean_robustness.py` | 4.3.4 |
 
 Notebooks 01–06 are independent of one another. Notebook 23 is independent of everything else.
-Script 22 is independent of everything else.
+Script 22 is independent of everything else. Script 24 repeats the pipeline of scripts 18 and 19 at
+seven threshold combinations and has the same session dependencies as those scripts. Script 25 is
+independent of everything else and of the data: it reads the rule set from its own source.
 
 **Session dependencies.** Scripts 11–17 do not load objects from disk. Run 08 and 09 first, in the
 same R session, and keep `CD8_Full_scVI` and `CD8_TumourOnly_scVI` in memory. Scripts 12–14 need
@@ -116,6 +122,12 @@ These are the things that will not work if you run the repository blind.
 - **Script 19 builds its cycling exclusion set at run time** from MSigDB via `msigdbr`, so the gene
   list is not in the file. The resolved list is written to
   `Standardized_cellcycle_exclusion_union_Hallmark_Reactome_GOBP.txt` in the output folder.
+- **Script 24 sets `set.seed(123)` before module scoring**, unlike scripts 11, 15, 16 and 18, and
+  computes enrichment with one implementation across all seven threshold combinations. Its values
+  are therefore comparable with each other but are not identical to those reported for the single
+  reported cut-off in Section 5.1.3.
+- **Script 25 uses only the Python standard library** and takes roughly five minutes, most of it in
+  the route-removal search. It writes `boolean_robustness_results.txt` to the working directory.
 - **Curated interactions (181) exceed network edges (162).** Some curated interactions merge during
   integration into the PKN.
 
@@ -132,7 +144,8 @@ scales 1.4.0, ggplot2 4.0.0, ggpubr 0.6.3, msigdbr (version not recorded).
 See `environment.yml` for the Python environment. R package versions are as listed above;
 no session record was captured at the time of analysis.
 
-**Boolean modelling** — GINsim 3.0.0b-SNAPSHOT.
+**Boolean modelling** — GINsim 3.0.0b-SNAPSHOT. `analysis/25_boolean_robustness.py` reimplements the
+reduced rule set independently of GINsim and needs no packages beyond the standard library.
 
 ## Models
 
@@ -145,6 +158,12 @@ merge on integration.
 and the resulting stable-state values for each. Node identifiers use the ASCII forms of the
 executable model (`IFNg`, `TGFb`, `NFkB`, `JAKSTAT3_Pressure`, and so on); update rules are in
 Table 1 of the thesis.
+
+`boolean_robustness_results.txt` is the output of `analysis/25_boolean_robustness.py`: the stable
+states of all 2,048 input combinations, the groups of components that take identical values in every
+stable state, the stable states under three alternative wirings of cMYC and under loss of function of
+p53, p21 and p27Kip1, and the minimal sets of regulatory routes whose simultaneous removal restores
+proliferative output under isolated cytokine pressure.
 
 Files are GINsim `.zginml`. There is no SBML-qual export.
 
